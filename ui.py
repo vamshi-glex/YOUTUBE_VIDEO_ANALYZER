@@ -1,6 +1,12 @@
 
 import streamlit as st
+import re
 from agent import build_youtube_agent
+
+
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
 
 st.set_page_config(
     page_title="YouTube Video Analyzer",
@@ -8,8 +14,40 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("YouTube Video Analyzer 🎥")
 
+# --------------------------------------------------
+# CUSTOM CSS
+# --------------------------------------------------
+
+st.markdown("""
+<style>
+    .main-title {
+        font-size: 38px;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #999999;
+        font-size: 16px;
+        margin-bottom: 30px;
+    }
+
+    .stButton button {
+        width: 100%;
+        border-radius: 8px;
+        height: 45px;
+        font-weight: 600;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# AGENT INITIALIZATION
+# --------------------------------------------------
 
 @st.cache_resource
 def get_agent():
@@ -18,33 +56,173 @@ def get_agent():
 
 agent = get_agent()
 
-video_url = st.text_input(
-    "Enter YouTube Video URL:",
-    placeholder="https://www.youtube.com/watch?v=JkaxUblCGz0"
+
+# --------------------------------------------------
+# HEADER
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="main-title">🎥 YouTube Video Analyzer</div>',
+    unsafe_allow_html=True
 )
 
-if st.button("Analyze Video"):
+st.markdown(
+    '<div class="subtitle">'
+    'Analyze YouTube videos using Agentic AI, Agno and Groq'
+    '</div>',
+    unsafe_allow_html=True
+)
 
-    if not video_url:
-        st.warning("Please enter a YouTube URL.")
+st.divider()
+
+
+# --------------------------------------------------
+# YOUTUBE URL VALIDATION
+# --------------------------------------------------
+
+def is_valid_youtube_url(url):
+
+    pattern = (
+        r"(https?://)?(www\.)?"
+        r"(youtube\.com/watch\?v=|youtu\.be/)"
+        r"[a-zA-Z0-9_-]{11}"
+    )
+
+    return re.match(pattern, url.strip()) is not None
+
+
+# --------------------------------------------------
+# USER INPUT
+# --------------------------------------------------
+
+with st.container(border=True):
+
+    st.subheader("🔗 Enter YouTube Video")
+
+    with st.form("youtube_form"):
+
+        video_url = st.text_input(
+            "YouTube URL",
+            placeholder="https://www.youtube.com/watch?v=JkaxUblCGz0"
+        )
+
+        analyze_button = st.form_submit_button(
+            "🚀 Analyze Video"
+        )
+
+
+# --------------------------------------------------
+# VIDEO ANALYSIS
+# --------------------------------------------------
+
+if analyze_button:
+
+    if not video_url.strip():
+
+        st.warning("Please enter a YouTube video URL.")
+
+    elif not is_valid_youtube_url(video_url):
+
+        st.error("Please enter a valid YouTube video URL.")
 
     else:
-        try:
-            with st.spinner("Analyzing video..."):
 
-                response_container = st.empty()
-                full_response = ""
+        st.divider()
 
-                for chunk in agent.run(
-                    f"Analyze this video: {video_url}",
-                    stream=True
-                ):
+        left_col, right_col = st.columns([1, 2])
 
-                    if chunk.content:
-                        full_response += chunk.content
-                        response_container.markdown(full_response)
+        # VIDEO PREVIEW
 
-                st.success("Analysis completed!")
+        with left_col:
 
-        except Exception as e:
-            st.error(f"Something went wrong: {e}")
+            st.subheader("📺 Video Preview")
+
+            st.video(video_url)
+
+            st.caption("Source: YouTube")
+
+
+        # AI ANALYSIS
+
+        with right_col:
+
+            st.subheader("🤖 AI Analysis")
+
+            response_container = st.empty()
+
+            full_response = ""
+
+            try:
+
+                with st.spinner("Analyzing video... Please wait"):
+
+                    for chunk in agent.run(
+                        f"""
+                        Analyze this YouTube video comprehensively:
+
+                        Video URL: {video_url}
+
+                        Provide:
+                        1. Video overview
+                        2. Main topics
+                        3. Important timestamps
+                        4. Key learning points
+                        5. Final summary
+
+                        Only provide timestamps supported by
+                        retrieved video information.
+                        Clearly mention if transcript data
+                        is unavailable.
+                        """,
+                        stream=True
+                    ):
+
+                        content = chunk.content
+
+                        if content:
+
+                            if isinstance(content, str):
+                                full_response += content
+                            else:
+                                full_response += str(content)
+
+                            response_container.markdown(
+                                full_response + " ▌"
+                            )
+
+
+                response_container.markdown(full_response)
+
+                st.success("Video analysis completed successfully!")
+
+                st.download_button(
+                    label="📥 Download Analysis",
+                    data=full_response,
+                    file_name="youtube_analysis.md",
+                    mime="text/markdown"
+                )
+
+            except Exception as e:
+
+                st.error(f"Analysis failed: {str(e)}")
+
+                st.info(
+                    "Please check your API key, "
+                    "internet connection and video availability."
+                )
+
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align:center; color:gray;">
+        Built with ❤️ using Agno, Groq and Streamlit
+    </div>
+    """,
+    unsafe_allow_html=True
+)
