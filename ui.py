@@ -19,28 +19,65 @@ st.set_page_config(
 # CUSTOM CSS
 # --------------------------------------------------
 
+
 st.markdown("""
 <style>
-    .main-title {
-        font-size: 38px;
-        font-weight: 700;
-        text-align: center;
-        margin-bottom: 5px;
-    }
 
-    .subtitle {
-        text-align: center;
-        color: #999999;
-        font-size: 16px;
-        margin-bottom: 30px;
-    }
+/* Main application */
+.stApp {
+    background-color: #FFFFFF;
+    color: #111827;
+}
 
-    .stButton button {
-        width: 100%;
-        border-radius: 8px;
-        height: 45px;
-        font-weight: 600;
-    }
+/* Main content */
+section[data-testid="stMain"] {
+    background-color: #FFFFFF;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #F9FAFB;
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: #111827 !important;
+}
+
+/* Paragraphs and labels */
+p, label, span {
+    color: #374151;
+}
+
+/* Input fields */
+.stTextInput input {
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+}
+
+/* Buttons */
+.stButton button,
+.stFormSubmitButton button {
+    background-color: #6366F1;
+    color: #FFFFFF !important;
+    border-radius: 8px;
+    border: none;
+    height: 45px;
+}
+
+/* Containers */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF;
+    border-radius: 12px;
+}
+
+/* Dividers */
+hr {
+    border-color: #E5E7EB;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
